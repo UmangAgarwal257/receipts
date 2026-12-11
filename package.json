@@ -6,12 +6,30 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "setup:devnet": "tsx scripts/setup-devnet.mts",
+    "e2e:claim": "tsx scripts/e2e-claim.mts"
   },
   "dependencies": {
+    "@metaplex-foundation/mpl-core": "1.10.0",
+    "@metaplex-foundation/umi": "1.6.0",
+    "@metaplex-foundation/umi-bundle-defaults": "1.6.0",
+    "@noble/curves": "2.5.0",
+    "@noble/hashes": "1.8.2",
+    "@solana/wallet-adapter-base": "0.9.28",
+    "@solana/wallet-adapter-react": "0.15.40",
+    "@solana/wallet-adapter-react-ui": "0.9.40",
+    "@solana/web3.js": "1.99.0",
+    "@tanstack/react-query": "5.108.7",
+    "bs58": "6.0.0",
+    "buffer": "6.0.3",
+    "lucide-react": "1.91.0",
     "next": "16.5.1",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "server-only": "0.0.1"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
@@ -21,7 +39,9 @@
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
     "tailwindcss": "4.3.3",
-    "typescript": "^5"
+    "tsx": "4.23.16",
+    "typescript": "^5",
+    "vitest": "5.1.2"
   },
   "packageManager": "pnpm@10.33.0"
 }
