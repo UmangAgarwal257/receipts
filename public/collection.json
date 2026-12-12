@@ -1,0 +1,6 @@
+{
+  "name": "Receipts",
+  "symbol": "RCPT",
+  "description": "Verified Solana trading records. Each Receipt holds a wallet's PnL (data by CoinGecko API), signed by the wallet and by Receipts, stored on chain.",
+  "image": "/icon.png"
+}
