@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { io } from "next/cache";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { usd } from "@/lib/pnl";
@@ -23,6 +24,8 @@ async function load(id: string) {
 }
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
+  // a Receipt is read live from Solana and verified with crypto: always at request time, never prerendered
+  await io();
   const { id } = await params;
   const r = await load(id);
   if (!r) return { title: "Receipt not found · Receipts" };
@@ -53,6 +56,7 @@ function Check({ ok, children }: { ok: boolean; children: React.ReactNode }) {
 const link = cn("underline decoration-field-ink/50 underline-offset-4 hover:decoration-field-ink", focus);
 
 async function ReceiptView({ params }: Params) {
+  await io();
   const { id } = await params;
   const r = await load(id);
   if (!r)
