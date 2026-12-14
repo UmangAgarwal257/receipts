@@ -37,7 +37,7 @@ export function LiveCheck({ wallet, then }: { wallet: string; then: number }) {
   );
 }
 
-export function ShareButtons({ total, url }: { total: number; url: string }) {
+export function ShareButtons({ total, url, explorerHref }: { total: number; url: string; explorerHref?: string }) {
   const [copied, setCopied] = useState(false);
   const abs = typeof window === "undefined" ? url : new URL(url, window.location.origin).toString();
   const text = `My Solana trading record: ${usd(total, true)}. Signed by my wallet and minted on Solana, so you don't have to trust a screenshot.\n\nData by @coingecko_api, built for @superteam`;
@@ -57,6 +57,11 @@ export function ShareButtons({ total, url }: { total: number; url: string }) {
       >
         {copied ? "Link copied" : "Copy link"}
       </Button>
+      {explorerHref && (
+        <a className={buttonClass("line", "lg")} href={explorerHref} target="_blank" rel="noreferrer">
+          View on explorer
+        </a>
+      )}
     </div>
   );
 }

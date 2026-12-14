@@ -104,7 +104,7 @@ async function ReceiptView({ params }: Params) {
           {!r.asset && valid && <MintButton token={r.token} />}
         </section>
         <LiveCheck wallet={s.w} then={s.t} />
-        {valid && <ShareButtons total={s.t} url={r.asset ? `/r/${r.asset}` : `/r/${encodeURIComponent(r.token)}`} />}
+        {valid && <ShareButtons total={s.t} url={r.asset ? `/r/${r.asset}` : `/r/${encodeURIComponent(r.token)}`} explorerHref={r.asset ? explorer("address", r.asset) : undefined} />}
         <Attribution />
       </div>
     </div>
