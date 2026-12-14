@@ -26,6 +26,7 @@ export function ReceiptCard({
   className?: string;
 }) {
   const date = new Date(claimed?.at ?? s.asOf).toISOString().replace("T", " ").slice(0, 16);
+  const stampText = stamp ?? (claimed ? "Verified" : null);
   const wl = s.winRate === null ? "n/a" : `${pct(s.winRate)} (${s.wins}W ${s.losses}L)`;
   return (
     <div className={cn("relative mx-auto w-full max-w-[22rem]", className)} style={{ transform: `rotate(${tilt}deg)` }}>
@@ -55,16 +56,17 @@ export function ReceiptCard({
             {Math.abs(s.excludedUnrealized) >= 1 && ` Left out ${usd(Math.abs(s.excludedUnrealized))} of paper PnL CoinGecko reported on ${s.excludedTokens} tokens.`}
           </p>
           <Rule />
+          {stampText && (
+            // the stamp gets its own blank band on the paper, so it never covers print
+            <div className="flex h-24 items-center justify-center">
+              <Stamp tilt={-8} animate={printing} className="text-4xl">{stampText}</Stamp>
+            </div>
+          )}
           <p className="text-center">{claimed ? "Signed by the wallet" : "Not signed"}</p>
           <p className="text-center text-[13px] text-fade">Data by CoinGecko API</p>
           <Barcode seed={s.wallet} />
         </article>
       </Paper>
-      {(stamp ?? (claimed ? "Verified" : null)) && (
-        <div className="absolute right-3 bottom-[17%] left-3 flex justify-center">
-          <Stamp tilt={-11} animate={printing} className="text-4xl">{stamp ?? "Verified"}</Stamp>
-        </div>
-      )}
     </div>
   );
 }
