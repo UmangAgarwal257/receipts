@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useMemo, useState, type ReactNo
 import { CheckCircle2, ExternalLink, Loader2, X, XCircle } from "lucide-react";
 import { focus, cn } from "@/components/ui";
 
-type Kind = "pending" | "success" | "error";
+type Kind = "pending" | "success" | "error" | "info";
 type Toast = { id: number; kind: Kind; title: string; body?: string; href?: string; hrefLabel?: string };
 type Api = {
   push: (t: Omit<Toast, "id">) => number;
@@ -20,7 +20,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const dismiss = useCallback((id: number) => setToasts((ts) => ts.filter((t) => t.id !== id)), []);
   const autoDismiss = useCallback(
     (id: number, kind: Kind) => {
-      if (kind !== "pending") setTimeout(() => dismiss(id), kind === "error" ? 12_000 : 8_000);
+      if (kind !== "pending") setTimeout(() => dismiss(id), kind === "error" ? 12_000 : kind === "info" ? 4_000 : 8_000);
     },
     [dismiss],
   );

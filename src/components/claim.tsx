@@ -9,6 +9,7 @@ import bs58 from "bs58";
 import { usd, type Summary } from "@/lib/pnl";
 import { short } from "@/lib/format";
 import { useToast } from "@/components/toast";
+import { isUserRejection } from "@/lib/wallet-errors";
 import { Button, cn, focus } from "@/components/ui";
 
 async function post<T>(url: string, body: unknown): Promise<T> {
@@ -52,9 +53,8 @@ export function useClaim() {
         router.push(`/r/${token}`);
       }
     } catch (e) {
-      const msg = (e as Error).message ?? "";
-      if (/reject|denied|cancel/i.test(msg)) toast.dismiss(id);
-      else toast.update(id, { kind: "error", title: "Could not claim", body: msg });
+      if (isUserRejection(e)) toast.update(id, { kind: "info", title: "Cancelled. Nothing was signed.", body: undefined });
+      else toast.update(id, { kind: "error", title: "Couldn't claim this receipt", body: (e as Error).message });
     } finally {
       setBusy(false);
     }
