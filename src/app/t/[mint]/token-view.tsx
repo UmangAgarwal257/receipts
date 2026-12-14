@@ -6,25 +6,15 @@ import { useQuery } from "@tanstack/react-query";
 import { usd } from "@/lib/pnl";
 import { price, short } from "@/lib/format";
 import { inkOf } from "@/components/receipt-card";
-import { usePrefetchWallet } from "@/lib/queries";
+import { tokenQuery, usePrefetchWallet } from "@/lib/queries";
 import { Attribution, ErrorNotice, Notice, Paper, Rule, Skeleton, cn, focus } from "@/components/ui";
 
-type Row = { address: string; realized: number; unrealized: number; bought: number; sold: number; avgBuy: number | null; avgSell: number | null; trades: number };
-type Data = { token: { address: string; name: string | null; symbol: string | null; image: string | null }; traders: Row[]; supported: boolean };
 type Board = { rows: { wallet: string; asset: string }[] };
 
 export function TokenView() {
   const { mint } = useParams<{ mint: string }>();
   const prefetch = usePrefetchWallet();
-  const q = useQuery({
-    queryKey: ["token", mint],
-    queryFn: async () => {
-      const r = await fetch(`/api/token/${mint}`);
-      const j = await r.json();
-      if (!r.ok) throw new Error(j.error);
-      return j as Data;
-    },
-  });
+  const q = useQuery(tokenQuery(mint));
   const board = useQuery({ queryKey: ["board"], queryFn: async () => (await (await fetch("/api/receipts")).json()) as Board });
   const verified = new Map((board.data?.rows ?? []).map((r) => [r.wallet, r.asset]));
   const t = q.data?.token;

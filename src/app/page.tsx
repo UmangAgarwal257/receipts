@@ -3,14 +3,13 @@
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { useWalletModal } from "@solana/wallet-adapter-react-ui";
-import { PublicKey } from "@solana/web3.js";
 import { usd } from "@/lib/pnl";
 import { short } from "@/lib/format";
 import { summaryFromSnapshot, type Snapshot } from "@/lib/receipt";
-import { isAddress, usePrefetchWallet, walletQuery } from "@/lib/queries";
+import { isAddress, resolveQuery, tokenQuery, usePrefetchWallet, walletQuery, type Resolved } from "@/lib/queries";
 import { ReceiptCard, inkOf } from "@/components/receipt-card";
 import { Attribution, Button, Line, Paper, Rule, Skeleton, cn, focus } from "@/components/ui";
 
@@ -50,27 +49,51 @@ export default function Home() {
 
 function Pitch() {
   const router = useRouter();
+  const qc = useQueryClient();
   const { publicKey } = useWallet();
   const { setVisible } = useWalletModal();
   const [v, setV] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const prefetch = usePrefetchWallet();
-  // start reading the record while the user is still deciding: a pasted address is usually submitted next
+  const a = v.trim();
+  const valid = isAddress(a);
+  // one box for wallets and tokens: ask Solana what the address is as soon as it's pasted
+  const kind = useQuery({ ...resolveQuery(a), enabled: valid });
+  const k = valid ? kind.data : undefined;
+  // and start loading what it will open, while the user is still deciding
   useEffect(() => {
-    const a = v.trim();
-    if (!isAddress(a)) return;
-    const t = setTimeout(() => prefetch(a), 150);
-    return () => clearTimeout(t);
-  }, [v, prefetch]);
-  const go = (kind: "w" | "t") => (e?: FormEvent) => {
-    e?.preventDefault();
-    try {
-      new PublicKey(v.trim());
-      router.push(`/${kind}/${v.trim()}`);
-    } catch {
-      setErr("Paste a Solana wallet or token address.");
+    if (!k) return;
+    if (k.kind === "wallet") prefetch(a);
+    if (k.kind === "token") {
+      router.prefetch(`/t/${a}`);
+      qc.prefetchQuery(tokenQuery(a));
     }
+  }, [k, a, prefetch, router, qc]);
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!a) return setErr("Paste a Solana wallet or token address.");
+    if (!valid) return setErr("That isn't a Solana address. Check it's complete: they're 32 to 44 characters.");
+    const r: Resolved = k ?? (await qc.fetchQuery<Resolved>(resolveQuery(a)));
+    if (r.kind === "token") return router.push(`/t/${a}`);
+    if (r.kind === "token-account") return r.owner ? router.push(`/w/${r.owner}`) : setErr("That's a token account. Paste the wallet that owns it.");
+    if (r.kind === "program") return setErr("That's a program, not a wallet or a token.");
+    router.push(`/w/${a}`);
   };
+
+  const hint = !valid
+    ? null
+    : kind.isLoading
+      ? "Checking the address…"
+      : k?.kind === "token"
+        ? `Token: ${k.name ?? "unknown name"}${k.symbol ? ` (${k.symbol})` : ""}. Opens the wallets that made the most on it.`
+        : k?.kind === "token-account"
+          ? "That's a token account. Opens the record of the wallet that owns it."
+          : k?.kind === "program"
+            ? null
+            : "Wallet. Opens its trading record.";
+  const label = k?.kind === "token" ? "See top traders" : "See record";
+
   return (
     <div>
       <h1 className="display text-[clamp(4.5rem,11vw,9.5rem)]">Show the receipts.</h1>
@@ -78,7 +101,7 @@ function Pitch() {
         Anyone can fake a PnL screenshot. Look up any Solana wallet&apos;s real record, built from CoinGecko&apos;s on-chain
         trade data, and sign once to get yours stamped and minted where anyone can check it.
       </p>
-      <form onSubmit={go("w")} className="mt-8 max-w-[36rem]">
+      <form onSubmit={submit} className="mt-8 max-w-[36rem]" noValidate>
         <label htmlFor="q" className="mb-2 block font-semibold">Wallet or token address</label>
         <div className="flex flex-col gap-2 sm:flex-row">
           <input
@@ -89,17 +112,16 @@ function Pitch() {
             autoComplete="off"
             spellCheck={false}
             aria-invalid={!!err}
-            aria-describedby={err ? "q-err" : undefined}
+            aria-describedby="q-msg"
             className={cn("h-14 w-full min-w-0 rounded-[3px] bg-paper px-4 font-print text-lg text-ink placeholder:text-fade sm:flex-1", focus)}
           />
-          <Button type="submit" size="lg">See record</Button>
+          <Button type="submit" size="lg" className="sm:min-w-44">{label}</Button>
         </div>
-        {err && <p id="q-err" className="mt-2 font-semibold text-field-loss">{err}</p>}
-        <button type="button" onClick={() => go("t")()} className={cn("mt-3 text-field-soft", textLink)}>
-          It&apos;s a token: show who made the most on it
-        </button>
+        <p id="q-msg" aria-live="polite" className={cn("mt-2 min-h-6", err || k?.kind === "program" ? "font-semibold text-field-loss" : "text-field-soft")}>
+          {err ?? (k?.kind === "program" ? "That's a program, not a wallet or a token." : hint)}
+        </p>
       </form>
-      <p className="mt-8 max-w-[36rem] text-field-soft">
+      <p className="mt-6 max-w-[36rem] text-field-soft">
         Or open a <Link className={textLink} href={`/w/${TRADER}`} onPointerEnter={() => prefetch(TRADER)} onFocus={() => prefetch(TRADER)}>$WIF top trader</Link>, a{" "}
         <Link className={textLink} href={`/w/${MARKET_MAKER}`} onPointerEnter={() => prefetch(MARKET_MAKER)} onFocus={() => prefetch(MARKET_MAKER)}>market maker CoinGecko credits with $95B of paper gains</Link>, or the{" "}
         <Link className={textLink} href={`/t/${WIF}`}>$WIF leaderboard</Link>.{" "}
