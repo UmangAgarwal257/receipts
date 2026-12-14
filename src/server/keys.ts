@@ -14,18 +14,21 @@ function attestSeed(): Uint8Array {
 export const attestPublicKey = () => bs58.encode(ed25519.getPublicKey(attestSeed()));
 export const attestSign = (msg: Uint8Array) => ed25519.sign(msg, attestSeed());
 
-/** A stateless sign-in nonce: issue time and an HMAC of (wallet, time). Valid for NONCE_TTL. */
+/** A stateless sign-in nonce: the issue time (13 digits) followed by an HMAC of (wallet, time) in hex. Letters and
+ * digits only, as Sign-In With Solana requires (wallets such as Phantom refuse to show a message whose nonce has other
+ * characters). Valid for NONCE_TTL. */
 const NONCE_TTL_MS = 10 * 60 * 1000;
-const mac = (wallet: string, ts: string) => createHmac("sha256", attestSeed()).update(`nonce|${wallet}|${ts}`).digest("base64url").slice(0, 22);
+const mac = (wallet: string, ts: string) => createHmac("sha256", attestSeed()).update(`nonce|${wallet}|${ts}`).digest("hex").slice(0, 24);
 
 export function issueNonce(wallet: string): { nonce: string; at: string } {
   const ts = Date.now().toString();
-  return { nonce: `${ts}-${mac(wallet, ts)}`, at: new Date(Number(ts)).toISOString() };
+  return { nonce: `${ts}${mac(wallet, ts)}`, at: new Date(Number(ts)).toISOString() };
 }
 
 export function checkNonce(wallet: string, nonce: string, at: string): string | null {
-  const [ts, m] = nonce.split("-");
-  if (!ts || !m) return "Malformed nonce.";
+  if (!/^\d{13}[0-9a-f]{24}$/.test(nonce)) return "Malformed nonce.";
+  const ts = nonce.slice(0, 13);
+  const m = nonce.slice(13);
   const want = Buffer.from(mac(wallet, ts));
   const got = Buffer.from(m);
   if (want.length !== got.length || !timingSafeEqual(want, got)) return "This sign-in was not issued by Receipts.";

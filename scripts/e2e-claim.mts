@@ -20,6 +20,8 @@ const sign = (m: string) => bs58.encode(ed25519.sign(new TextEncoder().encode(m)
 
 const ch = await json(await fetch(`${BASE}/api/claim?wallet=${wallet}`));
 ok("claim: sign-in message issued", ch.status === 200 && ch.body.message.includes(wallet), ch.body.message?.split("\n")[0]);
+// Sign-In With Solana: the nonce is letters and digits only (Phantom refuses to show the message otherwise)
+ok("claim: nonce is letters and digits, as Sign-In With Solana requires", /^[A-Za-z0-9]{8,}$/.test(ch.body.nonce), ch.body.nonce);
 
 // a forged signature (another key) is refused
 const forged = Keypair.generate();
