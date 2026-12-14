@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Archivo, Courier_Prime } from "next/font/google";
+import { Analytics } from "@vercel/analytics/next";
 import { Providers } from "@/components/providers";
 import { Header } from "@/components/header";
 import { Attribution } from "@/components/ui";
@@ -29,6 +30,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </div>
           </footer>
         </Providers>
+        <Analytics />
       </body>
     </html>
   );
