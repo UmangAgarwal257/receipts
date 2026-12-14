@@ -53,7 +53,7 @@ ok("mint: a tampered Receipt is refused", mt.status === 400);
 const meta = await json(await fetch(`${BASE}/api/meta/${m.body.asset}`));
 ok("meta: NFT metadata rendered from the Receipt stored on chain", meta.status === 200 && meta.body.name?.startsWith("Receipt") && meta.body.image?.includes(m.body.asset), meta.body.name);
 const page = await fetch(`${BASE}/r/${m.body.asset}`).then((r) => r.text());
-ok("page: /r/<asset> shows a verified Receipt", page.includes("Verified Receipt"));
+ok("page: /r/<asset> shows a verified Receipt", page.includes("Verified.") && page.includes("How you know it"));
 ok("page: X card image set", page.includes(`/api/og/${m.body.asset}`));
 
 console.log(fails ? `\n${fails} FAILED` : "\nall checks passed");
