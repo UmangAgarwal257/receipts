@@ -75,12 +75,3 @@ pnpm e2e:claim     # against a running app: sign in, claim, verify both signatur
 The UI was also tested end to end in headless Chromium against the production build: search, a real trader's
 record, the junk filter, a token leaderboard, unsupported tokens, demo-wallet claim and mint, verification from a
 fresh browser, the 375 px layout and the share image.
-
-## Honest limits
-
-* CoinGecko's top traders are in beta and cover tokens created after 1 September 2023 (older tokens such as BONK show
-  a clear message instead).
-* Realized PnL is CoinGecko's, priced at trade time. Very active wallets (thousands of tokens) have their totals
-  covered and their 200 most significant tokens itemized.
-* A Receipt proves what the record was when it was claimed and that the wallet's owner claimed it. It is not
-  financial advice.
