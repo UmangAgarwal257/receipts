@@ -33,7 +33,7 @@ await sendAndConfirmTransaction(
 const umi = createUmi(RPC, "confirmed").use(mplCore());
 umi.use(keypairIdentity(umi.eddsa.createKeypairFromSecretKey(mintAuthority.secretKey)));
 const collection = generateSigner(umi);
-await createCollection(umi, { collection, name: "Receipts", uri: `${APP_URL}/collection.json` }).sendAndConfirm(umi);
+await createCollection(umi, { collection, name: "Receipts", uri: `${APP_URL}/api/collection` }).sendAndConfirm(umi);
 
 appendFileSync(
   envPath,
