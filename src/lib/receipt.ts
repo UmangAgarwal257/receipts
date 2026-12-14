@@ -54,8 +54,9 @@ export function snapshotOf(s: Summary, claim: { at: string; nonce: string; domai
     ls: s.losses,
     k: s.tokensTraded,
     vol: r2(s.volumeUsd),
-    b: s.best ? [s.best.symbol, r2(s.best.realized + s.best.unrealized)] : null,
-    x: s.worst ? [s.worst.symbol, r2(s.worst.realized + s.worst.unrealized)] : null,
+    // symbols are capped: the snapshot is stored on chain, where a transaction holds at most 1232 bytes
+    b: s.best ? [s.best.symbol.slice(0, 12), r2(s.best.realized + s.best.unrealized)] : null,
+    x: s.worst ? [s.worst.symbol.slice(0, 12), r2(s.worst.realized + s.worst.unrealized)] : null,
     ex: r2(s.excludedUnrealized),
     ext: s.excludedTokens,
   };
@@ -86,6 +87,16 @@ export function encodeToken(snap: Snapshot, serverSig: Uint8Array, walletSig: Ui
 
 /** The bytes Receipts signs: the snapshot JSON exactly as carried in the token. */
 export const snapshotBytes = (token: string) => unb64u(token.split(".")[0]);
+
+/** How a Receipt is stored on chain, compactly: the signed snapshot as its exact JSON text (no base64) and the two
+ * signatures. `fromParts` rebuilds the same token, byte for byte. */
+export function toParts(token: string): { snapshot: string; receiptsSig: string; walletSig: string } {
+  const [a, b, c] = token.split(".");
+  return { snapshot: new TextDecoder().decode(unb64u(a)), receiptsSig: b, walletSig: c };
+}
+export function fromParts(p: { snapshot: string; receiptsSig: string; walletSig: string }): string {
+  return `${b64u(enc.encode(p.snapshot))}.${p.receiptsSig}.${p.walletSig}`;
+}
 
 export type Verified = {
   snapshot: Snapshot;

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { verifyToken } from "@/lib/receipt";
 import { attestPublicKey } from "@/server/keys";
-import { explorer, mintReceipt } from "@/server/chain";
+import { MintError, explorer, mintReceipt } from "@/server/chain";
 
 /** Mint a valid Receipt to its wallet (Receipts pays). Idempotent per Receipt. */
 export async function POST(req: Request) {
@@ -12,6 +12,7 @@ export async function POST(req: Request) {
     const { asset, signature } = await mintReceipt(token, v.snapshot);
     return NextResponse.json({ asset, signature, explorer: explorer("address", asset) });
   } catch (e) {
-    return NextResponse.json({ error: `The mint failed: ${(e as Error).message.slice(0, 200)}` }, { status: 502 });
+    console.error("[mint]", e);
+    return NextResponse.json({ error: e instanceof MintError ? e.message : "Solana refused the mint. Your Receipt is still valid; try again." }, { status: 502 });
   }
 }
